@@ -16,7 +16,8 @@ main{max-width:720px;margin:auto;padding:max(36px,env(safe-area-inset-top)) 18px
 h1{font-size:42px;line-height:1.15;margin:0 0 8px;font-weight:800}
 .date{margin:0;color:#cfe0d8;font-size:18px}
 .hijri{margin:2px 0 0;color:#e7c77a;font-size:17px}
-#install{display:none;width:100%;margin:26px 0 4px;padding:16px;border:3px solid #f2b632;border-radius:20px;background:#14382f;color:#fff;font:700 19px/1.3 inherit;cursor:pointer}
+#install{display:none;width:100%;margin:26px 0 4px;padding:16px;border:3px solid #f2b632;border-radius:20px;background:#14382f;color:#fff;font-family:inherit;font-size:19px;font-weight:700;line-height:1.3;cursor:pointer}
+#help{margin:10px 2px 0;padding:14px 16px;border-radius:16px;background:#ffffff14;color:#fff;font-size:17px;line-height:1.8}
 h2{font-size:17px;font-weight:700;color:#b9cbc3;margin:30px 6px 14px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px}
 @media (max-width:340px){.grid{grid-template-columns:repeat(3,1fr)}}
@@ -35,6 +36,7 @@ a.app:focus-visible .ic{outline:3px solid #f2b632;outline-offset:3px}
 <p class="date" id="d"></p>
 <p class="hijri" id="h"></p>
 <button id="install">⬇ تثبيت التطبيق على التلفون</button>
+<p id="help" hidden></p>
 <h2>دينية وعائلية</h2><div class="grid" id="g1"></div>
 </main>
 <script>
@@ -66,10 +68,18 @@ const A=[
 const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 for(const id of ['g1'])
  document.getElementById(id).innerHTML=A.filter(a=>a[0]===id).map(([,n,u,c,i])=>`<a class="app" href="${e(u)}" rel="noopener"><span class="ic" style="background:linear-gradient(160deg,${c}ee,${c})">${P[i]}</span><span class="nm">${e(n)}</span></a>`).join('');
-let ask=null;const b=document.getElementById('install');
-addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();ask=ev;b.style.display='block'});
-b.onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;b.style.display='none'};
-addEventListener('appinstalled',()=>{b.style.display='none'});
+let ask=null;const b=document.getElementById('install'),hp=document.getElementById('help');
+const solo=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!solo)b.style.display='block';
+addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();ask=ev});
+b.onclick=async()=>{
+ if(ask){ask.prompt();const r=await ask.userChoice;ask=null;if(r.outcome==='accepted')b.style.display='none';return}
+ const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua),inapp=/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Telegram/.test(ua);
+ hp.innerHTML=inapp?'افتح الرابط بمتصفح <b>Chrome</b>: كبّس على النقاط الثلاث فوق ⋮ واختار «فتح في Chrome»، وبعدين كبّس الزر مرة تانية.'
+  :ios?'كبّس زر المشاركة ⬆️ تحت، وبعدين «إضافة إلى الشاشة الرئيسية».'
+  :'كبّس على النقاط الثلاث ⋮ فوق باليمين أو اليسار، وبعدين اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
+ hp.hidden=false};
+addEventListener('appinstalled',()=>{b.style.display='none';hp.hidden=true});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
 }
 </script>
