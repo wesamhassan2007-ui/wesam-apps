@@ -1,12 +1,10 @@
-// يفتح فوراً من النسخة المحفوظة، ويجيب الجديد بالخلفية للمرة الجاية
-const C='abu-hassan-v2';
+// الصفحات: من الإنترنت أولاً (ليوصل أي تعديل فوراً)، وإذا ما في إنترنت من النسخة المحفوظة
+const C='abu-hassan-v3';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./wird/','./wird/index.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('abu-hassan-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
-  const net=caches.open(C).then(c=>fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}));
-  e.waitUntil(net.catch(()=>{}));
-  e.respondWith(caches.open(C).then(c=>c.match(e.request,{ignoreSearch:true})).then(hit=>hit||net));
+  e.respondWith(caches.open(C).then(c=>fetch(e.request,{cache:'no-cache'}).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}).catch(()=>c.match(e.request,{ignoreSearch:true}))));
 });
