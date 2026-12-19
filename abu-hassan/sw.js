@@ -1,5 +1,5 @@
 // يفتح فوراً من النسخة المحفوظة، ويجيب الجديد بالخلفية للمرة الجاية
-const C='abu-hassan-v1';
+const C='abu-hassan-v2';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./wird/','./wird/index.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('abu-hassan-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
