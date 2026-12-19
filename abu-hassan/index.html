@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#123c33">
-<title>تطبيقاتي</title>
+<title>تطبيقات أبو حسن</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -74,8 +74,9 @@ if(!solo)b.style.display='block';
 addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();ask=ev});
 b.onclick=async()=>{
  if(ask){ask.prompt();const r=await ask.userChoice;ask=null;if(r.outcome==='accepted')b.style.display='none';return}
- const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua),inapp=/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Telegram/.test(ua);
+ const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua),sam=/SamsungBrowser/.test(ua),inapp=/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Telegram/.test(ua);
  hp.innerHTML=inapp?'افتح الرابط بمتصفح <b>Chrome</b>: كبّس على النقاط الثلاث فوق ⋮ واختار «فتح في Chrome»، وبعدين كبّس الزر مرة تانية.'
+  :sam?'كبّس على الخطوط الثلاث ☰ تحت، وبعدين «إضافة صفحة إلى»، وبعدين «الشاشة الرئيسية».'
   :ios?'كبّس زر المشاركة ⬆️ تحت، وبعدين «إضافة إلى الشاشة الرئيسية».'
   :'كبّس على النقاط الثلاث ⋮ فوق باليمين أو اليسار، وبعدين اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
  hp.hidden=false};
