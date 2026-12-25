@@ -233,6 +233,7 @@ label.f{display:block;margin-top:.7rem;font-weight:600}label.f>*{margin-top:.25r
 @media(max-height:500px) and (orientation:landscape){.race .buzzers.four{--n:2!important}.race .buzzers.lots .buzzer.buzzer{min-height:3.2rem;grid-auto-flow:row}.race .buzzers.lots .buzzer svg,.race .buzzers.lots .buzzer small{display:none}}
 @media(max-width:379px){#top{gap:.1rem;padding-inline:.4rem}.backb{padding:.2rem .5rem .2rem .35rem}#top .ico{width:44px;min-width:44px}}
 .strip.few .sc{min-width:7.2rem}
+.solo1{display:flex;align-items:center;gap:.7rem;margin-bottom:.8rem}.solo1 b{font-size:1.2rem;flex:1;min-width:0;overflow-wrap:anywhere}.pod.one{display:block;text-align:center}.pod.one>div{display:grid;justify-items:center;gap:.4rem}.pod.one b{font-size:1.3rem}.pod.one .pts{font-size:3.2rem;font-weight:800;line-height:1.2;color:var(--goldtx)}
 
 </style>
 </head>
@@ -479,7 +480,7 @@ $('#bLook').onclick=()=>{look.v=look.v=='dark'?'light':'dark';LS.set('look',look
 $('#bFont').onclick=()=>{look.fs=(look.fs+1)%3;LS.set('fs',look.fs);applyLook();toast(['حجم الخط: عادي','حجم الخط: كبير','حجم الخط: كبير جداً'][look.fs])};
 $('#bSound').onclick=()=>{snd.on=!snd.on;LS.set('sound',snd.on);applyLook();if(snd.on)SFX.pick();toast(snd.on?'الصوت مفتوح':'الصوت مقفل')};
 $('#bFull').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch&&p.catch(()=>toast('ملء الشاشة غير متاح هنا'))};
-$('#bHome').onclick=async()=>{commitName();if(G&&!G.over&&screen=='play'){pauseTimer();if(!await ask('الرجوع إلى البداية؟ تبقى اللعبة محفوظة لتكملوها.','إلى البداية','نكمل اللعب')){resumeTimer();return}}home()};
+$('#bHome').onclick=async()=>{commitName();if(G&&!G.over&&screen=='play'){pauseTimer();if(!await ask(alone()?'الرجوع إلى البداية؟ تبقى لعبتك محفوظة لتكملها.':'الرجوع إلى البداية؟ تبقى اللعبة محفوظة لتكملوها.','إلى البداية','نكمل اللعب')){resumeTimer();return}}home()};
 
 /* ===== رجوع: the button on top of every screen, and the phone's own back button or swipe ===== */
 let from=LS.get('from','');try{const u=new URL(document.referrer);if(u.origin==location.origin&&/^https?:$/.test(u.protocol)&&!u.pathname.startsWith(location.pathname.replace(/[^/]*$/,''))){from=u.pathname;LS.set('from',from)}}catch(e){}
@@ -492,10 +493,12 @@ addEventListener('popstate',()=>{if(popping){popping=false;backBtn();return}if(s
 
 /* ===== Home ===== */
 let G=null,screen='home',fx=null;
+/* one person plays: no turns, no handing over, no list of players */
+const alone=(g=G)=>g.units.length==1&&g.units[0].members.length<2;
 function home(){screen='home';const sv=LS.get('game',null);const c=k=>bank(k).length;/* games saved by the older version cannot be continued */if(sv&&sv.v!=2)sv.over=true;
  show(`<div class="hero">${heroArt()}</div><div class="hometop"><h1>مجلس المعرفة</h1><p>سهرة العيلة: ${plural(c('mcq'),'سؤال واحد','سؤالان','أسئلة','سؤالاً')} مع فائدة ومصدر، وخرائط وترتيب وكتابة</p></div>
  ${meHTML()}
- ${sv&&!sv.over?`<div class="row" style="justify-content:center;margin-bottom:1rem"><button class="btn gold big" id="cont">أكملوا سهرتكم: ${MODES[sv.mode].n}، ${nPlayers(sv.units.length,sv.teams)}</button></div>`:''}
+ ${sv&&!sv.over?`<div class="row" style="justify-content:center;margin-bottom:1rem"><button class="btn gold big" id="cont">${alone(sv)?`أكمل لعبتك: ${MODES[sv.mode].n}`:`أكملوا سهرتكم: ${MODES[sv.mode].n}، ${nPlayers(sv.units.length,sv.teams)}`}</button></div>`:''}
  <button class="sqd" id="sqd">${ICON.users}<span><b>فرقنا</b><small>${squadsLine()}</small></span></button>
  <div class="modes">${Object.entries(MODES).map(([k,m])=>`<button class="mode" style="--k:${m.k}" data-m="${k}">${ICON[m.i]}<b>${m.n}</b><span>${m.d}</span></button>`).join('')}</div>
  <div class="homefoot"><button class="btn" id="mgr">${ICON.book} إضافة أسئلة العيلة</button><button class="btn" id="how">كيف نلعب؟</button>${me?'':'<button class="btn" id="login">ادخل باسمك</button>'}</div>`);bindMe();$('#sqd').onclick=()=>squads(home);
@@ -550,8 +553,8 @@ const kindNow=mode=>mode=='buzz'&&P.kind=='solo'?'people':P.kind;
 /* "?" is a place in a team without a name: لاعب 1, لاعب 2 ... so a game can start at once */
 function cast(mode){const k=kindNow(mode),lv=x=>gameLv?{...x,lvl:gameLv}:x;let g=0;const guest=l=>lv({name:'لاعب '+(++g),lvl:l});
  if(k=='teams')return{teams:true,list:P.squads.filter(t=>P.pickT.includes(t.id)).map(t=>lv({...t,name:teamName(t),members:t.mem.map(id=>{if(id=='?')return t.mem.length==1&&t.name.trim()?lv({name:t.name.trim(),lvl:t.lvl}):guest(t.lvl);const f=folkOf(id);return f&&lv({name:f.name,age:f.age,lvl:f.lvl})}).filter(Boolean)}))};
- if(!P.folks.length)return{teams:false,list:Array.from({length:k=='solo'?1:Math.max(P.guests,mode=='buzz'?2:1)},(_,i)=>({id:'g'+i,color:colorAt(i),sym:i%SYM.length,members:[],...guest()}))};
- const l=k=='solo'?[folkOf(P.pickS)||byName(me)||P.folks[0]].filter(Boolean):P.folks.filter(f=>P.pickP.includes(f.id));return{teams:false,list:l.map(f=>lv({...f,members:[]}))}}
+ if(!P.folks.length)return{teams:false,solo:k=='solo',list:Array.from({length:k=='solo'?1:Math.max(P.guests,mode=='buzz'?2:1)},(_,i)=>({id:'g'+i,color:colorAt(i),sym:i%SYM.length,members:[],...guest()}))};
+ const l=k=='solo'?[folkOf(P.pickS)||byName(me)||P.folks[0]].filter(Boolean):P.folks.filter(f=>P.pickP.includes(f.id));return{teams:false,solo:k=='solo',list:l.map(f=>lv({...f,members:[]}))}}
 /* everybody who will be asked: {unit, member, name, level} */
 const people=C=>C.list.flatMap((u,i)=>u.members.length?u.members.map((m,j)=>({unit:i,member:j,name:m.name,level:Rules.levelOf(m)})):[{unit:i,member:null,name:unitName(u,i,C.teams),level:Rules.levelOf(u)}]);
 const lvSelect=(p,path)=>`<select data-lv="${path}" aria-label="المستوى">${Object.entries(LVA).map(([k,v])=>`<option value="${k}" ${Rules.levelOf(p)==k?'selected':''}>${v}</option>`).join('')}</select>`;
@@ -585,15 +588,15 @@ function numWheel(host,label,val,min,on,blank){host.innerHTML=`<b class="nl">${l
  const max=()=>+$$('.wi',W.el).at(-1).textContent;
  const set=x=>{v=x;W.set(x,items(x))};$$('[data-d]',host).forEach(b=>b.onclick=()=>{const n=Math.max(min,(v===''?min-1:+v)+(+b.dataset.d));if(n===v)return;SFX.pick();set(n);on(n)});return{set}}
 let leaveTo=null,sqTab='';
-function squads(back,mode){screen='squads';leaveTo=()=>{commitName();saveP();(typeof back=='function'?back:home)()};const before=JSON.stringify([P.squads,P.pickT]);sqTab=P.folks.length>1?'teams':'folks';
+function squads(back,mode){screen='squads';leaveTo=()=>{commitName();saveP();(typeof back=='function'?back:home)()};const before=JSON.stringify([P.squads,P.pickT]);sqTab=P.folks.length>1&&!(mode&&P.kind!='teams')?'teams':'folks';
  show(`<div class="page-h"><h1>فرقنا</h1></div>${seg('tab',[['folks','الأشخاص'],['teams','الفرق']],sqTab)}<div id="sq" style="margin-top:.9rem"></div>`);
  const tab=t=>{commitName();sqTab=t;$$('[data-seg=tab] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==t));t=='teams'?teams():folks()};$('[data-seg=tab]').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.v)};
  function folks(focus){const w=$('#sq'),sc=$('.plist',w)?.scrollTop;w.innerHTML=`<section class="pane" id="folks"><h2>الأشخاص <small class="cnt">${P.folks.length||''}</small></h2><p class="mut sm">أدخلوا الجميع هنا مرة واحدة، مع العمر. بعدها تختارون فقط.</p>
   <form class="addrow" id="af" style="margin-top:.5rem"><input id="an" placeholder="الاسم والعمر، مثلاً: سعيد 12" autocomplete="off" enterkeyhint="done" maxlength="30" aria-label="اسم شخص جديد وعمره"><button class="btn gold" aria-label="إضافة">${ICON.plus}</button></form>
   <div class="row" style="margin-bottom:.6rem"><button class="btn sm" id="paste">أسماء كثيرة دفعة واحدة</button></div>
   ${P.folks.length?`<div class="plist">${P.folks.map((u,i)=>`<div class="pl p2"><div class="l1">${avatar(u,'button',`type="button" data-av="${i}" aria-label="تغيير الرمز واللون"`)}<input data-i="${i}" value="${esc(u.name)}" maxlength="24" autocomplete="off" aria-label="الاسم"><button type="button" class="x" data-x="${i}" aria-label="حذف ${esc(u.name)}">${ICON.x}</button></div>${ageLine(u,i)}</div>`).join('')}</div>`:''}</section>
-  <div class="startbar"><button class="btn gold big" id="next">التالي: الفرق</button></div>`;
-  $('#next').onclick=()=>tab('teams');
+  <div class="startbar"><button class="btn gold big" id="next">${mode&&P.kind!='teams'?'تمّ، إلى اللعبة':'التالي: الفرق'}</button></div>`;
+  $('#next').onclick=()=>mode&&P.kind!='teams'?leaveTo():tab('teams');
   $('#af').onsubmit=e=>{e.preventDefault();commitName();const l=names($('#an').value);if(!l.length)return;l.forEach(addFolk);saveP();SFX.pick();folks('#an');const x=$('.plist');if(x)x.scrollTop=x.scrollHeight};
   $('#paste').onclick=()=>{const d=dialog(`<h2>أسماء كثيرة دفعة واحدة</h2><p class="mut">كل اسم على سطر، ومعه العمر إذا أردتم. مثلاً: سعيد 12</p><textarea id="pn" autofocus style="min-height:11rem;margin-top:.5rem" aria-label="الأسماء"></textarea><div class="nextbar"><button class="btn gold" id="pa">إضافة</button><button class="btn" data-close>رجوع</button></div>`);
    $('#pa',d).onclick=()=>{commitName();names($('#pn',d).value).forEach(addFolk);saveP();d.close();folks()}};
@@ -611,7 +614,7 @@ function squads(back,mode){screen='squads';leaveTo=()=>{commitName();saveP();(ty
  const per=()=>{const s=new Set(P.squads.map(t=>t.mem.length));return s.size==1&&!s.has(0)?[...s][0]:''};
  const memText=t=>{const g=t.mem.filter(x=>x=='?').length,n=t.mem.map(folkOf).filter(Boolean).map(f=>f.name);if(g)n.push(plural(g,'لاعب بلا اسم','لاعبان بلا اسم','لاعبين بلا اسم','لاعباً بلا اسم'));return n.join('، ')||`بلا أسماء، ${LV[Rules.levelOf(t)]}`};
  function teams(){const w=$('#sq');w.innerHTML=`<section class="pane" id="teams"><div class="rolls"><div id="wn"></div><div id="wp"></div></div><div class="row" style="margin:.8rem 0">${P.folks.length>1?'<button type="button" class="btn sm" id="deal">وزّعوا الجميع بالتساوي</button>':''}<button type="button" class="btn sm" id="undo" hidden>رجّعوا الفرق كما كانت</button></div><div class="tcards" id="tc"></div></section>
-  <div class="startbar"><button class="btn gold big" id="play">ابدأ</button></div>`;
+  <div class="startbar"><button class="btn gold big" id="play">${mode&&P.kind!='teams'?'ابدأ بالفرق':'ابدأ'}</button></div>`;
   const cards=()=>{$('#tc').innerHTML=P.squads.map((t,i)=>`<div class="tcard" style="--c:${t.color}"><button type="button" class="tb" data-ed="${i}">${avatar(t)}<span><b>${esc(teamName(t))}</b><small>${esc(memText(t))}</small></span><em>${t.mem.length||''}</em></button><button type="button" class="x" data-tx="${i}" aria-label="حذف ${esc(teamName(t))}">${ICON.x}</button></div>`).join('');
    $$('[data-ed]').forEach(b=>b.onclick=()=>edit(P.squads[+b.dataset.ed]));$$('[data-tx]').forEach(b=>b.onclick=()=>{const t=P.squads[+b.dataset.tx];P.squads=P.squads.filter(x=>x!==t);P.pickT=P.pickT.filter(x=>x!=t.id);sync()});$('#play').disabled=P.squads.length<2;$('#undo').hidden=JSON.stringify([P.squads,P.pickT])==before};
   const sync=()=>{saveP();N.set(P.squads.length);S.set(per());cards()};
@@ -638,35 +641,44 @@ function squads(back,mode){screen='squads';leaveTo=()=>{commitName();saveP();(ty
 const pickBtn=(u,on,note)=>`<button type="button" class="pk" data-p="${u.id}" aria-pressed="${on}">${avatar(u)}<span><b>${esc(u.name.trim()||teamName(u))}</b><small>${esc(note)}</small></span></button>`;
 
 /* ===== A game: only choosing, no typing. The last choice is offered first ===== */
-function setup(mode){screen='setup';const topics=mode!='order'&&mode!='hands',K0=kindNow(mode),T=K0=='teams';if((mode=='buzz'||mode=='all')&&P.k<3)P.k=5;
+function setup(mode){screen='setup';const topics=mode!='order'&&mode!='hands',K0=kindNow(mode),T=K0=='teams',S1=K0=='solo',each=S1?'':` لكل ${T?'فريق':'لاعب'}`;if((mode=='buzz'||mode=='all')&&P.k<3)P.k=5;
  show(`<div class="page-h"><h1>${MODES[mode].n}</h1></div>
  <div class="setup"><section class="pane"><h2>مَن يلعب؟</h2>${seg('kind',[...(mode=='buzz'?[]:[['solo','لوحدي']]),['people','أشخاص'],['teams','فرق']],K0)}${mode=='buzz'?'<p class="mut sm" style="margin-top:.5rem">السبّاق يحتاج لاعبَين على الأقل من المستوى نفسه.</p>':''}<div id="who" style="margin-top:.8rem"></div></section>
- <section class="pane"><h2>كيف نلعب؟</h2>
+ <section class="pane"><h2>${S1?'كيف تلعب؟':'كيف نلعب؟'}</h2>
  ${topics?`<h3>الأبواب</h3><button type="button" class="btn" id="bab" style="width:100%;justify-content:space-between;text-align:start"><span id="babt"></span>${ICON.book}</button>`:''}
- ${mode=='quick'?`<h3>كم سؤالاً لكل ${T?'فريق':'لاعب'}؟</h3>${seg('k',[[1,1],[3,3],[5,5],[10,10]],P.k)}`:''}
+ ${mode=='quick'?`<h3>كم سؤالاً${each}؟</h3>${seg('k',[[1,1],[3,3],[5,5],[10,10]],P.k)}`:''}
  ${mode=='buzz'?`<h3>كم سؤالاً لكل مستوى؟</h3>${seg('k',[[3,3],[5,5],[10,10]],P.k)}`:''}
- ${mode=='all'?`<h3>كم سؤالاً في الدورة؟</h3>${seg('k',[[3,3],[5,5],[10,10]],P.k)}`:''}
- ${mode=='order'||mode=='hands'?`<h3>كم دوراً لكل ${T?'فريق':'لاعب'}؟</h3>${seg('r',[[1,1],[2,2],[3,3]],P.r)}`:''}
+ ${mode=='all'?`<h3>${S1?'كم سؤالاً؟':'كم سؤالاً في الدورة؟'}</h3>${seg('k',[[3,3],[5,5],[10,10]],P.k)}`:''}
+ ${mode=='order'||mode=='hands'?`<h3>${S1?'كم تحدّياً':'كم دوراً'}${each}؟</h3>${seg('r',[[1,1],[2,2],[3,3]],P.r)}`:''}
  ${mode!='buzz'?`<h3>الوقت للسؤال</h3>${seg('timer',[[0,'بدون وقت'],[20,'20 ثانية'],[30,'30 ثانية']],P.timer)}`:'<p class="mut sm" style="margin-top:.8rem">بعد الزمّور 12 ثانية للجواب، وللصغار 25.</p>'}
  ${mode=='board'||mode=='order'||mode=='hands'?`<p class="mut sm" style="margin-top:.3rem">للسحب والترتيب والكتابة ثلاثة أضعاف الوقت.</p>`:''}
  ${mode=='board'?`<button class="switch" role="switch" id="mix" aria-checked="${P.mix}"><i></i><span>أدخلوا في اللوحة تحدّيات سحب وكتابة</span></button>`:''}
- <div class="note" id="plan"></div></section></div><div class="startbar"><button class="btn gold big" id="go">ابدؤوا السهرة</button></div>`);
+ <div class="note" id="plan"></div></section></div><div class="startbar"><button class="btn gold big" id="go">${S1?'ابدأ':'ابدؤوا السهرة'}</button></div>`);
  const plan=()=>{const p=planFor(mode,cast(mode));$('#plan').innerHTML=p.text;$('#go').disabled=!p.total;if($('#babt'))$('#babt').textContent=babText(P.abwab)};
  const again=()=>setup(mode),build=()=>squads(again,mode);
- function who(){const w=$('#who'),src=T?P.squads:P.folks,sel=K0=='solo'?[(folkOf(P.pickS)||byName(me)||P.folks[0])?.id]:T?P.pickT:P.pickP,few=src.length<(T||mode=='buzz'?2:1),none=!T&&!P.folks.length;
-  w.innerHTML=none?`${K0=='solo'?'<p>لاعب واحد بلا اسم.</p>':'<div id="gw"></div>'}<p class="mut sm" style="margin-top:.6rem">فيكم تبدؤوا فوراً. وإذا أدخلتم الأسماء والأعمار مرة واحدة، يُسأل كل واحد بحسب عمره وتُحفظ علاماته.</p><label class="alllv">المستوى<select id="alllv">${Object.entries(LVA).map(([k,v])=>`<option value="${k}" ${(gameLv||'medium')==k?'selected':''}>${v}</option>`).join('')}</select></label><button type="button" class="btn sm" id="build">${ICON.users} أدخلوا الأسماء</button>`
+ function who(){const w=$('#who'),src=T?P.squads:P.folks,sel=S1?[(folkOf(P.pickS)||byName(me)||P.folks[0])?.id]:T?P.pickT:P.pickP,few=src.length<(T||mode=='buzz'?2:1),none=!T&&!P.folks.length;
+  if(S1){const f=P.folks.find(u=>u.id==sel[0]);
+   w.innerHTML=`${f?`<div class="solo1">${avatar(f)}<b>${esc(f.name)}</b><button type="button" class="btn sm" id="chg">غيّر الاسم</button></div>`:'<p>تقدر تبدأ فوراً. وإذا كتبت اسمك وعمرك، تأتيك أسئلة تناسبك وتُحفظ علاماتك.</p><button type="button" class="btn sm" id="chg" style="margin-top:.5rem">اكتب اسمك</button>'}
+   <label class="alllv">المستوى<select id="alllv">${f?`<option value="">${LV[Rules.levelOf(f)]}، ${f.lvl||!f.age?'كما هو محفوظ':'بحسب عمرك'}</option>`:''}${Object.entries(LVA).map(([k,v])=>`<option value="${k}" ${(gameLv||(f?'':'medium'))==k?'selected':''}>${v}</option>`).join('')}</select></label>`;
+   $('#chg').onclick=()=>soloName(f,()=>{gameLv='';who()});$('#alllv').onchange=e=>{gameLv=e.target.value;plan()};plan();return}
+  w.innerHTML=none?`<div id="gw"></div><p class="mut sm" style="margin-top:.6rem">فيكم تبدؤوا فوراً. وإذا أدخلتم الأسماء والأعمار مرة واحدة، يُسأل كل واحد بحسب عمره وتُحفظ علاماته.</p><label class="alllv">المستوى<select id="alllv">${Object.entries(LVA).map(([k,v])=>`<option value="${k}" ${(gameLv||'medium')==k?'selected':''}>${v}</option>`).join('')}</select></label><button type="button" class="btn sm" id="build">${ICON.users} أدخلوا الأسماء</button>`
    :few?`<p>${T?'تحتاجون فريقين على الأقل.':'تحتاجون شخصين على الأقل.'}</p><button type="button" class="btn gold" id="build" style="margin-top:.6rem">${ICON.users} ${T?'ابنوا الفرق':'أدخلوا الأسماء'}</button>`
-   :`${K0=='solo'?'':`<div class="row" style="margin-bottom:.5rem"><b id="cnt" style="margin-inline-end:auto">${nPlayers(src.filter(u=>sel.includes(u.id)).length,T)}</b><button type="button" class="btn sm" id="every">${src.every(u=>sel.includes(u.id))?'إلغاء الكل':'الكل'}</button></div>`}
+   :`<div class="row" style="margin-bottom:.5rem"><b id="cnt" style="margin-inline-end:auto">${nPlayers(src.filter(u=>sel.includes(u.id)).length,T)}</b><button type="button" class="btn sm" id="every">${src.every(u=>sel.includes(u.id))?'إلغاء الكل':'الكل'}</button></div>
    <div class="pick" style="margin-top:0">${src.map(u=>pickBtn(u,sel.includes(u.id),T?(u.mem.map(folkOf).filter(Boolean).map(f=>f.name).concat(u.mem.includes('?')?['بلا أسماء']:[]).join('، ')||LV[Rules.levelOf(u)]):LV[Rules.levelOf(u)])).join('')}</div>
    <label class="alllv">المستوى للكل<select id="alllv"><option value="">بحسب عمر كل واحد</option>${Object.entries(LVA).map(([k,v])=>`<option value="${k}" ${gameLv==k?'selected':''}>${v}</option>`).join('')}</select></label>
    <button type="button" class="btn sm" id="build">${ICON.users} تعديل الأسماء والفرق</button>`;
   $('#build').onclick=build;if(none){$('#alllv').onchange=e=>{gameLv=e.target.value;plan()};if($('#gw'))numWheel($('#gw'),'كم لاعباً؟',Math.max(P.guests,mode=='buzz'?2:1),mode=='buzz'?2:1,n=>{P.guests=n;saveP();plan()});plan();return}if(few){plan();return}
-  $$('[data-p]',w).forEach(b=>b.onclick=()=>{const id=b.dataset.p;SFX.pick();if(K0=='solo')P.pickS=id;else{const k=T?'pickT':'pickP';P[k]=P[k].includes(id)?P[k].filter(x=>x!=id):[...P[k],id]}saveP();who();$(`[data-p="${id}"]`)?.focus({preventScroll:true})});
+  $$('[data-p]',w).forEach(b=>b.onclick=()=>{const id=b.dataset.p;SFX.pick();const k=T?'pickT':'pickP';P[k]=P[k].includes(id)?P[k].filter(x=>x!=id):[...P[k],id];saveP();who();$(`[data-p="${id}"]`)?.focus({preventScroll:true})});
   if($('#every'))$('#every').onclick=()=>{const k=T?'pickT':'pickP';P[k]=src.every(u=>sel.includes(u.id))?[]:src.map(u=>u.id);saveP();who()};
   $('#alllv').onchange=e=>{gameLv=e.target.value;plan()};plan()}
  $$('[data-seg]').forEach(s=>s.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=s.dataset.seg;let v=b.dataset.v;v=isNaN(v)?v:+v;P[k]=v;saveP();if(k=='kind'){setup(mode);return}$$('button',s).forEach(x=>x.setAttribute('aria-pressed',x==b));plan()});
  if($('#mix'))$('#mix').onclick=()=>{P.mix=!P.mix;saveP();$('#mix').setAttribute('aria-checked',P.mix)};if($('#bab'))$('#bab').onclick=()=>pickAbwab(plan);
  $('#go').onclick=()=>start(mode);who()}
+/* who plays alone: another saved name, or a new one */
+function soloName(f,done){const l=P.folks.filter(x=>x!==f),d=dialog(`<div class="row"><h2>مَن يلعب؟</h2><button class="btn sm" data-close>رجوع</button></div>${l.length?`<div class="row" style="margin-top:.4rem">${l.map(x=>`<button type="button" class="btn" data-n1="${x.id}">${esc(x.name)}</button>`).join('')}</div>`:''}
+ <form class="addrow" id="sf" style="margin-top:.8rem"><input id="sn" placeholder="اسم جديد وعمره، مثلاً: سعيد 12" autocomplete="off" enterkeyhint="done" maxlength="30" aria-label="اسم جديد وعمره"><button class="btn gold">تمّ</button></form>`);
+ const set=id=>{P.pickS=id;saveP();SFX.pick();d.close();done()};$$('[data-n1]',d).forEach(b=>b.onclick=()=>set(b.dataset.n1));
+ $('#sf',d).onsubmit=e=>{e.preventDefault();const x=names($('#sn',d).value)[0];if(!x)return;const o=P.folks.find(y=>norm(y.name)==norm(x.name));if(o){if(x.age){o.age=x.age;o.lvl=undefined}set(o.id)}else set(addFolk(x).id)}}
 function pickAvatar(u,done){const d=dialog(`<div class="row"><h2>الرمز واللون</h2><button class="btn sm" data-close>رجوع</button></div><div class="syms" id="sy"></div><div class="syms" id="co"></div>`,{onClose:done});
  const draw=()=>{$('#sy',d).innerHTML=SYM.map((s,i)=>`<button data-s="${i}" aria-label="رمز ${i+1}" aria-pressed="${i==u.sym}">${s}</button>`).join('');$('#co',d).innerHTML=COLS.map((c,i)=>`<button class="cl" style="--c:${c}" data-c="${c}" aria-label="لون ${i+1}" aria-pressed="${c==u.color}"></button>`).join('')};
  d.addEventListener('click',e=>{const b=e.target.closest('[data-s],[data-c]');if(!b)return;if(b.dataset.s)u.sym=+b.dataset.s;else u.color=b.dataset.c;draw()});draw()}
@@ -701,11 +713,11 @@ function columns(A){if(!A.length){const l=[1,3,6,2,4,5].map(c=>({n:CATS[c].s,c,A
 function planFor(mode,C){const t=C.teams,who=t?'فريق':'لاعب',n=C.list.length,pp=people(C);if(n<(t||mode=='buzz'?2:1))return{total:0,text:t?'اختاروا فريقين على الأقل.':mode=='buzz'?'اختاروا شخصين على الأقل.':'اختاروا مَن يلعب.'};
  let total,fair,text='';const lv=Rules.LEVELS.filter(l=>pp.some(p=>p.level==l));
  if(mode=='board'){const size=columns(P.abwab).length*4,boards=Math.max(1,Math.ceil(n/size));total=size*boards;fair=Math.floor(total/n)*n;const each=fair/n;
-  text=`${boards>1?`<b>${boards} لوحات</b> متتالية، `:''}لكل ${who} ${plural(each,'دور واحد','دوران','أدوار','دوراً')}${total>fair?`، ثم ${plural(total-fair,'سؤال واحد','سؤالان','أسئلة','سؤالاً')} للجميع لمن يسبق`:''}.`}
+  text=C.solo?`${plural(total,'سؤال واحد','سؤالان','أسئلة','سؤالاً')} في اللوحة.`:`${boards>1?`<b>${boards} لوحات</b> متتالية، `:''}لكل ${who} ${plural(each,'دور واحد','دوران','أدوار','دوراً')}${total>fair?`، ثم ${plural(total-fair,'سؤال واحد','سؤالان','أسئلة','سؤالاً')} للجميع لمن يسبق`:''}.`}
  else if(mode=='buzz'){const h=Rules.heats(pp),nm=l=>l.slice(0,6).map(p=>esc(p.name)).join('، ')+(l.length>6?'...':'');total=fair=h.heats.length*P.k;
   text=h.heats.length?`${[...new Set(h.heats.map(x=>x.level))].map(l=>`<b>${LV[l]}:</b> ${nm(h.heats.filter(x=>x.level==l).flatMap(x=>x.seats.flat()))}`).join('<br>')}<br>المجموع ${plural(total,'سؤال واحد','سؤالان','أسئلة','سؤالاً')}.`:'السبّاق بين أصحاب المستوى نفسه. ';
   if(h.alone.length)text+=`${h.heats.length?'<br>':''}لا منافس في المستوى نفسه لـ: ${nm(h.alone)}. غيّروا المستوى ليلعبوا هنا.`}
- else if(mode=='all'){total=fair=pp.length;text=`${plural(P.k,'سؤال واحد','سؤالان','أسئلة','سؤالاً')} لكل واحد، نفسها لأصحاب المستوى نفسه. الجهاز يمرّ على ${plural(pp.length,'شخص واحد','شخصين','أشخاص','شخصاً')}.`}
+ else if(mode=='all'){total=fair=pp.length;text=C.solo?`${plural(P.k,'سؤال واحد','سؤالان','أسئلة','سؤالاً')} متتالية، والنتيجة في الآخر.`:`${plural(P.k,'سؤال واحد','سؤالان','أسئلة','سؤالاً')} لكل واحد، نفسها لأصحاب المستوى نفسه. الجهاز يمرّ على ${plural(pp.length,'شخص واحد','شخصين','أشخاص','شخصاً')}.`}
  else{total=fair=n*(mode=='quick'?P.k:P.r);text=`المجموع ${mode=='quick'?plural(total,'سؤال واحد','سؤالان','أسئلة','سؤالاً'):plural(total,'تحدٍّ واحد','تحدّيان','تحدّيات','تحدّياً')}.`}
  if(mode!='order'&&mode!='hands'){const B=bank('mcq').filter(q=>inBab(q,P.abwab)),l=lv.filter(l=>l!='kids').map(l=>`${LV[l]} ${Rules.fresh(B,l,K)}`);if(l.length)text+=`<br><span class="mut">أسئلة جديدة باقية: ${l.join('، ')}.</span>`}
  if(!t&&n>8&&mode!='all'&&mode!='buzz')text+=` <br>أنتم كثيرون: مع الفرق يرجع الدور أسرع.`;
@@ -769,7 +781,7 @@ function start(mode,C=cast(mode)){const src=C.list,p=planFor(mode,C),pp=people(C
 const saveG=()=>LS.set('game',G);
 const cu=()=>G.units[G.turn],open=()=>G.done>=G.fair;
 function resumeGame(){screen='play';if(G.mode=='all')allTurn();else if(G.cur&&G.cur.answered)advance();else if(G.cur&&G.cur.q){play(G.cur,true)}else turn()}
-function strip(){const few=G.units.length<=4;return`<div class="strip${few?' few':''}" id="strip" aria-label="النقاط">${G.units.map((u,i)=>`<button class="sc${i==(G.cur?G.cur.who:open()?-1:G.turn)?' on':''}" data-u="${i}">${avatar(u)}<div><b>${esc(u.name)}</b><span>${u.score}</span></div></button>`).join('')}</div>`}
+function strip(){if(alone())return'';const few=G.units.length<=4;return`<div class="strip${few?' few':''}" id="strip" aria-label="النقاط">${G.units.map((u,i)=>`<button class="sc${i==(G.cur?G.cur.who:open()?-1:G.turn)?' on':''}" data-u="${i}">${avatar(u)}<div><b>${esc(u.name)}</b><span>${u.score}</span></div></button>`).join('')}</div>`}
 function bindStrip(){const on=$('.sc.on');if(on){const s=$('#strip'),r=on.getBoundingClientRect(),b=s.getBoundingClientRect();s.scrollLeft+=r.left+r.width/2-b.left-b.width/2}$$('.sc[data-u]').forEach(b=>b.onclick=()=>scores())}
 const person=u=>u.members.length?u.members[u.mi%u.members.length]:u,member=u=>u.members.length&&!(u.members.length==1&&norm(u.members[0].name)==norm(u.name))?person(u).name:'',levelNow=i=>Rules.levelOf(person(G.units[i]));
 function turn(){G.cur=null;saveG();if(G.mode=='all'){allTurn();return}if(G.done>=G.total){podium();return}
@@ -784,7 +796,7 @@ function newBoard(){const tiers=[100,200,300,500],cols=columns(G.abwab),tiles=[]
  shuffle(tiles.filter(t=>t.p>=200)).slice(0,2).forEach(t=>t.gold=true);G.board={cols,tiles,no:(G.board?.no||0)+1}}
 function boardScreen(){if(!G.board||G.board.tiles.every(t=>t.done))newBoard();saveG();const B=G.board,u=cu(),o=open(),bs=G.total/B.tiles.length,lv=levelNow(G.turn);
  const parts=B.cols.length>4?[B.cols.map((_,i)=>i).slice(0,3),B.cols.map((_,i)=>i).slice(3)]:[B.cols.map((_,i)=>i)];
- show(`${strip()}<div class="turn"><h2>${o?'سؤال للجميع: مَن يسبق؟':`الدور: ${esc(u.name)}${member(u)?`، يجيب ${esc(member(u))}`:''}`}</h2>${o?'':`<span class="chip" style="--k:var(--panel);color:var(--ink)">${LV[lv]}</span>`}${bs>1?`<span class="mut">اللوحة ${B.no} من ${bs}</span>`:''}<button class="btn sm" id="menu">خيارات</button></div>
+ show(`${strip()}<div class="turn"><h2>${alone()?`اختر مربّعاً، نقاطك ${u.score}`:o?'سؤال للجميع: مَن يسبق؟':`الدور: ${esc(u.name)}${member(u)?`، يجيب ${esc(member(u))}`:''}`}</h2>${o?'':`<span class="chip" style="--k:var(--panel);color:var(--ink)">${LV[lv]}</span>`}${bs>1?`<span class="mut">اللوحة ${B.no} من ${bs}</span>`:''}<button class="btn sm" id="menu">خيارات</button></div>
  <div class="boards${parts.length>1?' two':''}">${parts.map(cs=>`<div class="board" style="--n:${cs.length}">${cs.map(x=>`<div class="h" style="${kc(B.cols[x].c)}">${B.cols[x].n}</div>`).join('')}${[100,200,300,500].map(p=>cs.map(x=>{const i=B.tiles.findIndex(t=>t.x==x&&t.p==p),t=B.tiles[i];return`<button class="tile" style="${kc(t.c)}" data-t="${i}" ${t.done?'disabled':''} aria-label="${B.cols[x].n} ${p}${t.done?'، انتهى':t.hand?'، تحدّي سحب أو كتابة':''}">${t.done?'':p}${!t.done&&t.hand?ICON.hand:''}</button>`}).join('')).join('')}</div>`).join('')}</div>`);
  bindStrip();$('#menu').onclick=options;
  $$('.tile').forEach(b=>b.onclick=async()=>{const i=+b.dataset.t,t=B.tiles[i];let who=G.turn;if(open()){who=await pickWho();if(who==null)return}
@@ -792,8 +804,8 @@ function boardScreen(){if(!G.board||G.board.tiles.every(t=>t.done))newBoard();sa
   if(!q)q=drawMcq(level=='hard'&&t.p<=200?'medium':level,A);SFX.pick();play({q,type:q.type&&q.type!='mcq'?q.type:'mcq',level,pts:t.p,who,mult:t.gold?2:1,gold:t.gold,tile:i,t:null})})}
 function pickWho(){return new Promise(r=>{let v=null;const d=dialog(`<h2>مَن سبق ليجيب؟</h2><div class="pick">${G.units.map((u,i)=>`<button class="sc" data-w="${i}">${avatar(u)}<b>${esc(u.name)}</b></button>`).join('')}</div><div class="nextbar"><button class="btn" data-close>رجوع</button></div>`,{onClose:()=>r(v)});$$('[data-w]',d).forEach(b=>b.onclick=()=>{v=+b.dataset.w;d.close()})})}
 function options(){pauseTimer();const d=dialog(`<div class="row"><h2>خيارات</h2><button class="btn sm" data-close>رجوع</button></div><div class="nextbar" style="flex-direction:column">
- ${!open()&&G.mode!='all'?`<button class="btn" id="sk">${G.mode=='buzz'?'تبديل هذا السؤال':'تجاوز هذا الدور'}</button>`:''}<button class="btn" id="ss">النقاط وتصحيحها</button><button class="btn" id="end">إنهاء السهرة وإعلان النتائج</button></div>`,{onClose:resumeTimer});
- if($('#sk',d))$('#sk',d).onclick=()=>{d.close();skipTurn()};$('#ss',d).onclick=()=>{d.close();scores()};$('#end',d).onclick=async()=>{d.close();if(await ask('إنهاء السهرة وإعلان النتائج؟','نعم، النتائج'))podium()}}
+ ${!open()&&G.mode!='all'?`<button class="btn" id="sk">${G.mode=='buzz'?'تبديل هذا السؤال':alone()?'تجاوز هذا السؤال':'تجاوز هذا الدور'}</button>`:''}<button class="btn" id="ss">النقاط وتصحيحها</button><button class="btn" id="end">${alone()?'إنهاء اللعبة ورؤية النتيجة':'إنهاء السهرة وإعلان النتائج'}</button></div>`,{onClose:resumeTimer});
+ if($('#sk',d))$('#sk',d).onclick=()=>{d.close();skipTurn()};$('#ss',d).onclick=()=>{d.close();scores()};$('#end',d).onclick=async()=>{d.close();if(await ask(alone()?'إنهاء اللعبة ورؤية النتيجة؟':'إنهاء السهرة وإعلان النتائج؟','نعم، النتائج'))podium()}}
 /* the question of a skipped turn goes back to the pool, so the number of turns stays fair */
 function skipTurn(){if(G.mode=='buzz'){turn();return}cu().streak=0;G.done++;if(G.mode=='board'){G.total=Math.max(G.total,G.done)}stepTurn();turn()}
 function stepTurn(){const u=cu();if(u.members.length)u.mi=(u.mi+1)%u.members.length;G.turn=(G.turn+1)%G.units.length}
@@ -819,10 +831,10 @@ const babName=q=>/^k-/.test(q.id)?'لغز للصغار':BAB[q.bab]?.name||CATS[q
 const factHTML=q=>`<div class="fact"><b>فائدة وتوثيق</b>${q.info?`<p>${esc(q.info)}</p>`:''}<span class="src">المصدر: ${esc(q.source)||'لم يُكتب'}</span></div>`;
 function play(cur,again){G.cur=cur;saveG();if(cur.type=='buzz'||cur.type=='all'){render();return}const u=G.units[cur.who],m=member(u);
  const go=()=>{cur.ready=true;render()};
- if(G.timer&&!cur.ready){show(`${strip()}<div class="q"><div class="card" style="${kc(cur.q.cat)};text-align:center;padding-block:2rem"><div style="display:grid;place-items:center;margin-bottom:.6rem">${avatar(u,'span').replace('class="av"','class="av" ').replace('--c:','width:5rem;height:5rem;--c:')}</div><h2>${esc(u.name)}${m?`، يجيب ${esc(m)}`:''}</h2><p class="mut">${babName(cur.q)}، ${cur.pts*cur.mult} نقطة</p><button class="btn gold big" id="rd" style="margin-top:1rem">جاهز، ابدأ الوقت</button></div></div>`);bindStrip();$('#rd').onclick=()=>{audio();go()};$('#rd').focus({preventScroll:true})}else go()}
+ if(G.timer&&!cur.ready&&!alone()){show(`${strip()}<div class="q"><div class="card" style="${kc(cur.q.cat)};text-align:center;padding-block:2rem"><div style="display:grid;place-items:center;margin-bottom:.6rem">${avatar(u,'span').replace('class="av"','class="av" ').replace('--c:','width:5rem;height:5rem;--c:')}</div><h2>${esc(u.name)}${m?`، يجيب ${esc(m)}`:''}</h2><p class="mut">${babName(cur.q)}، ${cur.pts*cur.mult} نقطة</p><button class="btn gold big" id="rd" style="margin-top:1rem">جاهز، ابدأ الوقت</button></div></div>`);bindStrip();$('#rd').onclick=()=>{audio();go()};$('#rd').focus({preventScroll:true})}else go()}
 function frame(cur,body,after=''){const u=G.units[cur.who],m=member(u);const typ={mcq:'',write:'اكتبوا الجواب',match:'اسحبوا للمطابقة',map:'اسحبوا على الخريطة',timeline:'رتّبوا'}[cur.type];
  const x=G.mode=='quick'?mulOf(u.streak+1):1;
- show(`${strip()}<div class="q">${cur.gold?'<div class="golden">سؤال ذهبي: النقاط مضاعفة ×2</div>':''}<div class="qhead"><div class="who">${avatar(u)}<div><b>${esc(u.name)}</b><small>${m?`يجيب ${esc(m)}`:G.mode=='board'?'':`${Math.min(G.done+1,G.total)} من ${G.total}`}</small></div></div>${timerHTML()}<button class="btn sm" id="menu">خيارات</button></div>
+ show(`${strip()}<div class="q">${cur.gold?'<div class="golden">سؤال ذهبي: النقاط مضاعفة ×2</div>':''}<div class="qhead"><div class="who">${avatar(u)}<div><b>${esc(u.name)}</b><small>${m?`يجيب ${esc(m)}`:G.mode=='board'?'':`${Math.min(G.done+1,G.total)} من ${G.total}`}${alone()?`${G.mode=='board'?'':'، '}${plural(u.score,'نقطة','نقطتان','نقاط','نقطة')}`:''}</small></div></div>${timerHTML()}<button class="btn sm" id="menu">خيارات</button></div>
  <section class="card" style="${kc(cur.q.cat)}"><div class="tags"><span class="chip" style="${kc(cur.q.cat)}">${babName(cur.q)}</span><span class="chip pt">${cur.pts*cur.mult} نقطة${x>1?` ×${x}`:''}</span>${typ?`<span class="chip" style="--k:#17302D">${typ}</span>`:cur.q.level?`<span class="chip" style="--k:#17302D">${LV[cur.q.level]}</span>`:''}</div>${body}<div id="res" aria-live="polite"></div></section>${after}</div>`);
  saveG();bindStrip();$('#menu').onclick=()=>cur.answered?scores():options();if(cur.gold&&!cur.rang){cur.rang=true;SFX.gold()}}
 function render(){const cur=G.cur;({mcq:rMcq,write:rWrite,match:rMatch,map:rMap,timeline:rOrder,buzz:rBuzz,all:rAll})[cur.type](cur)}
@@ -830,10 +842,10 @@ function render(){const cur=G.cur;({mcq:rMcq,write:rWrite,match:rMatch,map:rMap,
 function finish(cur,fr,{title,extra='',late}={}){if(cur.answered)return;stopTimer();cur.answered=true;const u=G.units[cur.who],full=fr>=.999,c=cur.q.cat;let mul=cur.mult,pts=0;
  if(G.mode=='quick'){if(full){u.streak++;u.best=Math.max(u.best,u.streak);mul*=mulOf(u.streak)}else u.streak=0}
  pts=Math.round(cur.pts*mul*fr/10)*10;u.score+=pts;cur.got=pts;u.cat[c]=u.cat[c]||[0,0];u.cat[c][1]++;u.cat[c][0]+=fr;learn(cur.q,full?1:0);tally(person(u).name,full,pts);(fr>=.5?SFX.ok:SFX.bad)();if(full)burst(60);
- const t=title||(full?['أحسنتم!','جواب صحيح!','ممتاز!'][Math.floor(Math.random()*3)]:late?'انتهى الوقت':fr>0?'قريب من الكمال':'ليس هذا الجواب');
+ const t=title||(full?[alone()?'أحسنت!':'أحسنتم!','جواب صحيح!','ممتاز!'][Math.floor(Math.random()*3)]:late?'انتهى الوقت':fr>0?'قريب من الكمال':'ليس هذا الجواب');
  const r=$('#res');r.innerHTML=`<div class="res${fr>=.5?' good':''}"><h3>${t} <bdi id="gp" dir="ltr">${pts?`+${pts}`:''}</bdi></h3>${G.mode=='quick'&&full&&u.streak>1?`<p>${u.streak} أجوبة صحيحة متتالية${mul>1?`، النقاط ×${mul}`:''}</p>`:''}${extra}
  ${factHTML(cur.q)}</div>
- <div class="nextbar"><button class="btn gold big" id="nx">${G.done+1>=G.total?'إلى النتائج':'التالي'}</button></div>`;
+ <div class="nextbar"><button class="btn gold big" id="nx">${G.done+1>=G.total?alone()?'إلى النتيجة':'إلى النتائج':'التالي'}</button></div>`;
  saveG();$$('.sc[data-u]').forEach(b=>$('span:not(.av)',b).textContent=G.units[+b.dataset.u].score);$('.life')?.remove();
  $('#nx').onclick=()=>{SFX.pick();advance()};setTimeout(()=>{const n=$('#nx');if(!n)return;n.focus({preventScroll:true});$('.res')?.scrollIntoView({block:$('.res').offsetHeight>innerHeight*.75?'start':'nearest',behavior:'smooth'});const b=n.getBoundingClientRect();if(b.bottom>innerHeight)window.scrollBy({top:Math.min(b.bottom-innerHeight+16,Math.max(0,$('.res').getBoundingClientRect().top-70)),behavior:'smooth'})},60)}
 function advance(){const cur=G.cur,was=open();if(cur.tile!=null)G.board.tiles[cur.tile].done=true;G.done++;if(!was)stepTurn();G.cur=null;turn()}
@@ -846,12 +858,12 @@ const sayBtn=q=>q.level=='kids'&&voiceAr()?`<button type="button" class="btn vb 
 app.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;const v=voiceAr(),x=new SpeechSynthesisUtterance(b.dataset.say.replace(HON,' '));if(v){x.voice=v;x.lang=v.lang}x.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(x)});
 function rMcq(cur){const q=cur.q;if(!cur.seq)cur.seq=shuffle([...q.options.keys()]);const u=G.units[cur.who];
  frame(cur,askHTML(q,cur.seq,cur.cut||[]),
- G.mode=='quick'?`<div class="life"><button class="btn sm" data-l="half" ${u.ll.half&&q.options.length>3?'':'disabled'}>حذف إجابتين</button><button class="btn sm" data-l="freeze" ${u.ll.freeze?'':'disabled'}>استشارة العيلة</button><button class="btn sm" data-l="swap" ${u.ll.swap?'':'disabled'}>تبديل السؤال</button></div>`:'');
+ G.mode=='quick'?`<div class="life"><button class="btn sm" data-l="half" ${u.ll.half&&q.options.length>3?'':'disabled'}>حذف إجابتين</button>${alone()&&!G.timer?'':`<button class="btn sm" data-l="freeze" ${u.ll.freeze?'':'disabled'}>${alone()?'إيقاف الوقت':'استشارة العيلة'}</button>`}<button class="btn sm" data-l="swap" ${u.ll.swap?'':'disabled'}>تبديل السؤال</button></div>`:'');
  const reveal=(pick,late)=>{$$('.opt').forEach(b=>{const o=+b.dataset.o;b.disabled=true;b.classList.add(o==0?'ok':o==pick?'no':'dim')});finish(cur,pick===0?1:0,{late,extra:pick===0?'':`<p>الجواب الصحيح: <b>${esc(q.options[0])}</b></p>`})};
  $$('.opt').forEach(b=>b.onclick=()=>{if(!cur.answered)reveal(+b.dataset.o)});
  $$('[data-l]').forEach(b=>b.onclick=()=>{const k=b.dataset.l;if(!u.ll[k]||cur.answered)return;u.ll[k]=0;b.disabled=true;SFX.pick();
   if(k=='half'){cur.cut=shuffle([1,2,3]).slice(0,2);$$('.opt').forEach(x=>{if(cur.cut.includes(+x.dataset.o))x.classList.add('cut')})}
-  if(k=='freeze'){if(T){T.frozen=true;$('#tm').classList.add('off')}toast(T?'توقّف الوقت: تشاوروا على راحتكم':'تشاوروا مع العيلة على راحتكم')}
+  if(k=='freeze'){if(T){T.frozen=true;$('#tm').classList.add('off')}toast(alone()?'توقّف الوقت':T?'توقّف الوقت: تشاوروا على راحتكم':'تشاوروا مع العيلة على راحتكم')}
   if(k=='swap'){const n=drawMcq(cur.level,G.abwab,[q.id]);if(n){cur.q=n;cur.seq=null;cur.cut=null;saveG();rMcq(cur);return}}
   saveG()});
  startTimer(G.timer,()=>reveal(-1,true))}
@@ -956,12 +968,13 @@ function rOrder(cur){const q=cur.q,E=q.ends||['الأقدم','الأحدث'];if(
  $('#chk').onclick=()=>end(false);startTimer(G.timer*3,()=>end(true))}
 
 /* ===== Results ===== */
+const soloRight=()=>{const v=Object.values(G.units[0].cat);return`${v.reduce((a,x)=>a+Math.floor(x[0]+.001),0)} صحيح من ${v.reduce((a,x)=>a+x[1],0)}`};
 function podium(){G.over=true;G.cur=null;saveG();tallyGame();screen='end';if(G.mode=='buzz'&&!G.teams&&new Set(G.heats.map(h=>h.level)).size>1){podiumLevels();return}const R=ranked(),top=[1,2,3].map(p=>R.filter(x=>x.r==p)),M=['#D4AF37','#C3CBD1','#C98B55'],HH=[9.5,7,5];
  const best=u=>{const l=Object.entries(u.cat).filter(([,v])=>v[1]>0&&v[0]>0).sort((a,b)=>b[1][0]/b[1][1]-a[1][0]/a[1][1]||b[1][0]-a[1][0]);return l.length?`أفضل فئة: ${CATS[l[0][0]].n}`:'الجولة القادمة أحلى'};
  const cell=i=>{const l=top[i];if(!l.length)return'<div></div>';const s=l.slice(0,3);return`<div><div class="row" style="justify-content:center;gap:.2rem">${s.map(x=>avatar(x.u)).join('')}</div><b>${s.map(x=>esc(x.u.name)).join('، ')}${l.length>3?` و${l.length-3} معهم`:''}</b><span class="pts" style="font-weight:800;color:var(--goldtx)">${l[0].u.score}</span><div class="st" style="--m:${M[i]};height:${HH[i]}rem;animation-delay:${(2-i)*.25}s">${i+1}</div></div>`};
- show(`<div style="text-align:center"><h1 style="font-size:2.3rem;color:var(--goldtx)">نتائج السهرة</h1><p class="mut">${MODES[G.mode].n}، ${nPlayers(G.units.length,G.teams)}</p></div><div class="pod">${cell(1)}${cell(0)}${cell(2)}</div>
+ show(`<div style="text-align:center"><h1 style="font-size:2.3rem;color:var(--goldtx)">${alone()?'نتيجتك':'نتائج السهرة'}</h1><p class="mut">${MODES[G.mode].n}${alone()?'':`، ${nPlayers(G.units.length,G.teams)}`}</p></div>${alone()?`<div class="pod one"><div>${avatar(G.units[0])}<b>${esc(G.units[0].name)}</b><span class="pts">${G.units[0].score}</span></div></div>`:`<div class="pod">${cell(1)}${cell(0)}${cell(2)}</div>`}
  <div class="row" style="justify-content:center;margin:1.2rem 0"><button class="btn gold big" id="ag">جولة جديدة</button><button class="btn big" id="hm">لعبة أخرى</button></div>
- <div class="rank">${R.map(({u,r})=>`<div class="pl"><span class="no">${r}</span>${avatar(u)}<div><b>${esc(u.name)}</b><small>${G.mode=='all'?togetherNote(G.units.indexOf(u)):best(u)}${G.mode=='quick'&&u.best>1?`، أطول سلسلة ${u.best}`:''}</small></div><span class="pts">${u.score}</span></div>`).join('')}</div>${G.mode=='all'?togetherReview():''}`);
+ <div class="rank">${R.map(({u,r})=>`<div class="pl">${alone()?'':`<span class="no">${r}</span>${avatar(u)}`}<div>${alone()?'':`<b>${esc(u.name)}</b>`}<small>${alone()&&G.mode!='all'?`${soloRight()}، `:''}${G.mode=='all'?togetherNote(G.units.indexOf(u)):best(u)}${G.mode=='quick'&&u.best>1?`، أطول سلسلة ${u.best}`:''}</small></div>${alone()?'':`<span class="pts">${u.score}</span>`}</div>`).join('')}</div>${G.mode=='all'?togetherReview():''}`);
  SFX.win();burst(240);$('#ag').onclick=()=>G.units.length==1&&isKid()&&G.units[0].name==me?kidStart():start(G.mode);$('#hm').onclick=home}
 /* ===== السبّاق: one buzzer for each rival. First to press answers; right takes the points, wrong opens it to the others ===== */
 function rBuzz(cur){const q=cur.q,b=cur.b,S=cur.seats,sec=cur.level=='kids'?25:12;if(!cur.seq)cur.seq=shuffle([...q.options.keys()]);b.holder=null;/* a reload in the middle gives the button back */
@@ -974,7 +987,7 @@ function rBuzz(cur){const q=cur.q,b=cur.b,S=cur.seats,sec=cur.level=='kids'?25:1
  const press=i=>{if(cur.answered||$('.dlg')||!Rules.buzz.press(b,i))return;audio();SFX.horn(i);sync();$('#tmh').innerHTML=timerHTML(sec);startTimer(sec,()=>choose(-1));$('.opt:not(:disabled)')?.focus({preventScroll:true});const r=$('.opts').getBoundingClientRect();if(r.top<70||r.top>innerHeight*.7)$('.opts').scrollIntoView({block:'center',behavior:'smooth'})};
  const choose=o=>{if(b.holder==null||cur.answered)return;const h=b.holder;stopTimer();$('#tmh').innerHTML='';const ok=Rules.buzz.answer(b,o,q.options.length);tally(S[h].name,ok,ok?cur.pts:0);if(ok){const u=G.units[S[h].unit];u.score+=cur.pts;u.cat[q.cat]=u.cat[q.cat]||[0,0];u.cat[q.cat][0]++;u.cat[q.cat][1]++}else{SFX.bad();const u=G.units[S[h].unit];u.cat[q.cat]=u.cat[q.cat]||[0,0];u.cat[q.cat][1]++}saveG();b.done?end():sync()};
  const end=()=>{stopTimer();$('#tmh').innerHTML='';cur.answered=true;const w=b.winner,ok=w!=null;learn(q,ok&&!b.out.length?1:0);sync();$$('.opt').forEach(x=>x.classList.add(+x.dataset.o==0?'ok':b.wrong.includes(+x.dataset.o)?'no':'dim'));if(ok){SFX.ok();burst(60)}$('#bz').hidden=true;$('#bm').hidden=true;
-  $('#res').innerHTML=`<div class="res${ok?' good':''}"><h3>${ok?`${esc(S[w].name)} لقى الجواب أوّلاً`:'لم يأخذها أحد'} <bdi dir="ltr">${ok?'+'+cur.pts:''}</bdi></h3>${ok?'':`<p>الجواب الصحيح: <b>${esc(q.options[0])}</b></p>`}${factHTML(q)}</div><div class="nextbar"><button class="btn gold big" id="nx">${G.done+1>=G.total?'إلى النتائج':'التالي'}</button></div>`;
+  $('#res').innerHTML=`<div class="res${ok?' good':''}"><h3>${ok?`${esc(S[w].name)} لقى الجواب أوّلاً`:'لم يأخذها أحد'} <bdi dir="ltr">${ok?'+'+cur.pts:''}</bdi></h3>${ok?'':`<p>الجواب الصحيح: <b>${esc(q.options[0])}</b></p>`}${factHTML(q)}</div><div class="nextbar"><button class="btn gold big" id="nx">${G.done+1>=G.total?alone()?'إلى النتيجة':'إلى النتائج':'التالي'}</button></div>`;
   saveG();$$('.sc[data-u]').forEach(x=>$('span:not(.av)',x).textContent=G.units[+x.dataset.u].score);$('#nx').onclick=()=>{SFX.pick();advance()};setTimeout(()=>{$('#nx')?.focus({preventScroll:true});$('.res')?.scrollIntoView({block:'nearest',behavior:'smooth'})},60)};
  $$('.buzzer').forEach((x,i)=>{x.addEventListener('pointerdown',e=>{e.preventDefault();press(i)});x.onclick=()=>press(i)});$$('.opt').forEach(x=>x.onclick=()=>choose(+x.dataset.o));$('#none').onclick=()=>{if(b.holder!=null||cur.answered)return;Rules.buzz.giveUp(b);end()};
  cur.keys=null;sync()}
@@ -983,7 +996,7 @@ addEventListener('keydown',e=>{if(G?.cur?.type=='buzz'&&screen=='play'&&/^[1-6]$
 
 /* ===== الكل سوا: the same questions for everybody of a level; nobody sees a result before all have finished ===== */
 function allTurn(){const si=G.seats.findIndex((s,i)=>G.ans[i].length<G.sets[s.level].length);if(si<0){allEnd();return}
- const s=G.seats[si],u=G.units[s.unit],k=G.ans[si].length,N=G.sets[s.level].length;G.cur={type:'all',seat:si,who:s.unit};G.done=si;saveG();
+ const s=G.seats[si],u=G.units[s.unit],k=G.ans[si].length,N=G.sets[s.level].length;G.cur={type:'all',seat:si,who:s.unit};G.done=si;saveG();if(alone()){render();return}
  show(`<div class="q"><div class="card curtain" style="--k:${u.color}">${avatar(u,'span')}<h2>أعطوا الجهاز إلى ${esc(s.name)}</h2>${G.teams?`<p class="mut">${esc(u.name)}</p>`:''}<p class="mut">${LV[s.level]}، ${plural(N-k,'سؤال واحد','سؤالان','أسئلة','سؤالاً')}. لا أحد غيره ينظر إلى الشاشة.</p><button class="btn gold big" id="rd">أنا ${esc(s.name)}، ابدأ</button><p class="mut sm">أنهى ${si} من ${G.seats.length}</p></div><div class="row" style="justify-content:center;margin-top:.8rem"><button class="btn sm" id="menu">خيارات</button></div></div>`);
  $('#menu').onclick=options;$('#rd').onclick=()=>{audio();render()};$('#rd').focus({preventScroll:true})}
 function rAll(cur){const s=G.seats[cur.seat],u=G.units[s.unit],set=G.sets[s.level],k=G.ans[cur.seat].length,q=set[k],seq=shuffle([...q.options.keys()]);
@@ -991,10 +1004,10 @@ function rAll(cur){const s=G.seats[cur.seat],u=G.units[s.unit],set=G.sets[s.leve
  <section class="card" style="${kc(q.cat)}"><div class="tags"><span class="chip" style="${kc(q.cat)}">${babName(q)}</span></div>${askHTML(q,seq)}</section></div>`);
  $('#menu').onclick=options;let gone=false;const take=o=>{if(gone)return;gone=true;stopTimer();G.ans[cur.seat].push(o);saveG();SFX.pick();const x=$(`.opt[data-o="${o}"]`);if(x)x.classList.add('sel');$$('.opt').forEach(b=>b.disabled=true);setTimeout(()=>{if(G.cur!==cur||screen!='play')return;G.ans[cur.seat].length<set.length?rAll(cur):allTurn()},x?260:0)};
  $$('.opt').forEach(b=>b.onclick=()=>take(+b.dataset.o));startTimer(G.timer,()=>take(-1))}
-function allEnd(){const r=Rules.together.result(G.seats,G.ans,G.units.length);G.right=r.right;if(!G.counted){G.counted=true;G.seats.forEach((s,i)=>G.ans[i].forEach(c=>tally(s.name,c===0,c===0?100:0)))}G.units.forEach((u,i)=>u.score=r.score[i]);const st=Rules.together.states(G.seats,G.ans,G.sets);Object.entries(st).forEach(([id,v])=>Rules.mark(K,id,v));saveK();G.cur=null;G.done=G.total;
+function allEnd(){const r=Rules.together.result(G.seats,G.ans,G.units.length);G.right=r.right;if(!G.counted){G.counted=true;G.seats.forEach((s,i)=>G.ans[i].forEach(c=>tally(s.name,c===0,c===0?100:0)))}G.units.forEach((u,i)=>u.score=r.score[i]);const st=Rules.together.states(G.seats,G.ans,G.sets);Object.entries(st).forEach(([id,v])=>Rules.mark(K,id,v));saveK();G.cur=null;G.done=G.total;if(alone()){podium();return}
  show(`<div class="q"><div class="card curtain" style="--k:var(--gold)"><h2>انتهى الجميع!</h2><p class="mut">اجتمعوا حول الشاشة.</p><button class="btn gold big" id="rv">أظهروا النتيجة للكل</button></div></div>`);saveG();$('#rv').onclick=()=>podium();$('#rv').focus({preventScroll:true})}
 const togetherNote=ui=>{const l=G.seats.map((s,i)=>({s,i})).filter(x=>x.s.unit==ui),n=x=>`${G.right?.[x.i]??0} من ${G.sets[x.s.level].length}`;return l.length==1&&l[0].s.member==null?`${n(l[0])} صحيحة، ${LV[l[0].s.level]}`:l.map(x=>`${esc(x.s.name)} ${n(x)}`).join('، ')};
-const togetherReview=()=>`<section class="review"><h2>الأجوبة</h2>${Rules.LEVELS.filter(l=>G.sets[l]).map(l=>`<details><summary>${LV[l]}: ${plural(G.sets[l].length,'سؤال واحد','سؤالان','أسئلة','سؤالاً')}</summary>${G.sets[l].map((q,k)=>{const w=G.seats.filter((s,i)=>s.level==l&&G.ans[i][k]===0).map(s=>esc(s.name));return`<div class="qi" style="${kc(q.cat)}"><b>${esc(q.q)}${q.pic?` ${esc(q.pic)}`:''}</b><p>الجواب: <b style="display:inline">${esc(q.options[0])}</b></p><p class="mut sm">${w.length?`عرفها: ${w.join('، ')}`:'لم يعرفها أحد، وسترجع لاحقاً'}</p>${q.level!='kids'?`<p class="sm">${esc(q.info)}</p><p class="mut sm">المصدر: ${esc(q.source)}</p>`:''}</div>`}).join('')}</details>`).join('')}</section>`;
+const togetherReview=()=>`<section class="review"><h2>الأجوبة</h2>${Rules.LEVELS.filter(l=>G.sets[l]).map(l=>`<details><summary>${LV[l]}: ${plural(G.sets[l].length,'سؤال واحد','سؤالان','أسئلة','سؤالاً')}</summary>${G.sets[l].map((q,k)=>{const w=G.seats.filter((s,i)=>s.level==l&&G.ans[i][k]===0).map(s=>esc(s.name));return`<div class="qi" style="${kc(q.cat)}"><b>${esc(q.q)}${q.pic?` ${esc(q.pic)}`:''}</b><p>الجواب: <b style="display:inline">${esc(q.options[0])}</b></p><p class="mut sm">${alone()?w.length?'جوابك صحيح':'لم تصب فيها، وسترجع لاحقاً':w.length?`عرفها: ${w.join('، ')}`:'لم يعرفها أحد، وسترجع لاحقاً'}</p>${q.level!='kids'?`<p class="sm">${esc(q.info)}</p><p class="mut sm">المصدر: ${esc(q.source)}</p>`:''}</div>`}).join('')}</details>`).join('')}</section>`;
 /* several levels raced apart, so each level has its own winner */
 function podiumLevels(){const L=Rules.LEVELS.filter(l=>G.heats.some(h=>h.level==l));
  show(`<div style="text-align:center"><h1 style="font-size:2.3rem;color:var(--goldtx)">نتائج السبّاق</h1><p class="mut">لكل مستوى فائزه</p></div>${L.map(l=>{const us=[...new Set(G.heats.filter(h=>h.level==l).flatMap(h=>h.seats.flat().map(s=>s.unit)))].map(i=>G.units[i]).sort((a,b)=>b.score-a.score);let r=0,last=null;return`<section class="lvres"><h2>${LV[l]}</h2><div class="rank">${us.map((u,i)=>{if(u.score!==last){r=i+1;last=u.score}return`<div class="pl${r==1&&u.score?' first':''}"><span class="no">${r}</span>${avatar(u)}<div><b>${esc(u.name)}</b><small>${r==1&&u.score?'سبّاق المستوى':''}</small></div><span class="pts">${u.score}</span></div>`}).join('')}</div></section>`}).join('')}
