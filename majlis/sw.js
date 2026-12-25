@@ -1,5 +1,5 @@
 // من الإنترنت أولاً (ليوصل أي تعديل فوراً)، وإذا ما في إنترنت أو بطيء من النسخة المحفوظة
-const C="majlis-395733f72e86",F=["./","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png"];
+const C="majlis-9247b8daabee",F=["./","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png"];
 addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:"reload"})))).then(()=>skipWaiting())));
 addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("majlis-")&&x!=C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener("fetch",e=>{
